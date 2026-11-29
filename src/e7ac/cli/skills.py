@@ -46,7 +46,7 @@ from e7ac.sources.epic7db import SkillInfo, fetch_kit, fetch_tier_order, slug
 from e7ac.sources.http import FetchError
 from e7ac.storage.db import session_scope
 from e7ac.ui.badge_probe import hide_badge
-from e7ac.ui.sticky_badge import HOLD, StickyBadge
+from e7ac.ui.sticky_badge import HOLD, StickyBadge, overlay_log
 from e7ac.ui.watch_signal import AMBER, GREEN, LIGHT, NoSignal, WatchSignal
 from e7ac.vision.skill_popup import SkillPopup, looks_like_popup, parse_skill_popup, read_hero_name, rescue_level
 
@@ -401,7 +401,7 @@ def run_skill_watch(options: SkillWatchOptions, badge: WatchSignal, stop: thread
     pending: queue.Queue[Any | None] = queue.Queue()
     counts = {"read": 0, "ignored": 0, "evidence": 0}
     kit_of = make_kit_of(paths)
-    badge = StickyBadge(badge, clock)  # a result stays long enough to be read (SPEC D136)
+    badge = StickyBadge(badge, clock, overlay_log(paths))  # a result stays long enough to be read (SPEC D136)
 
     def icon_kept(skill: StoredSkill) -> bool:
         return find_icon(paths.home, skill.hero, skill.name) is not None
