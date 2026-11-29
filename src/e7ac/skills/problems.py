@@ -63,7 +63,7 @@ def hero_problems(
     found = [p for skill in skills for p in skill_problems(skill, titles)]
     if has_icon is not None:
         found += [
-            Problem(s.hero, s.name, "icon", "its icon is not kept yet: hold it once more")
+            Problem(s.hero, s.name, "icon", "icon not kept yet (hold it once more)")
             for s in skills
             if why_junk(s) is None and not has_icon(s)
         ]

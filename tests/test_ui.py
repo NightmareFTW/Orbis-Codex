@@ -1013,3 +1013,15 @@ def test_a_click_on_a_portrait_of_the_team_opens_the_hero_page_on_that_hero(cont
     assert isinstance(page, HeroPage) and page.code == "c1018"
     assert [t for t, _ in _tree(window)][:3] == ["Home", "Arena", "Hero"]
     assert page.sheet is not None and next(s.title for s in page.sheet.sections) == "Your hero"
+
+
+def test_the_skill_reader_page_fits_a_small_window(context: AppContext, synthetic_catalog: list[str]) -> None:
+    """SPEC D137: nine controls in one row and a long "Why" column made the page wider than a 1500 px window, so the
+    right of it (a button, the status line) was off the screen."""
+    window = MainWindow(context)
+    window.show_page("skills")
+    page: Any = window.page("skills")
+    assert page.minimumSizeHint().width() <= 1000
+    assert window.minimumSizeHint().width() <= 1250
+    assert page._hero.minimumHeight() >= 34
+    window.close()

@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
+    QSizePolicy,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -107,7 +108,9 @@ class SkillsPage(Page):
         self._hero.setEditable(True)
         self._hero.setInsertPolicy(SteadyComboBox.InsertPolicy.NoInsert)
         self._hero.setMinimumWidth(330)
+        self._hero.setMinimumHeight(34)  # the text was cut at the top and bottom in a box that was too low
         line = QLineEdit()
+        line.setMinimumHeight(30)
         line.setPlaceholderText("Hero open in the game (empty: read the name)")
         line.setClearButtonEnabled(True)
         self._hero.setLineEdit(line)
@@ -146,12 +149,17 @@ class SkillsPage(Page):
         copy = QPushButton("Copy export")
         copy.setToolTip("Everything read as text on the clipboard, to paste in the chat.")
         copy.clicked.connect(self._copy_export)
-        for widget in (self._start, self._hero, self._overlay, self._hide, self._wrong, self._clear, self._sync):
+        for widget in (self._start, self._hero, self._overlay):
             controls.addWidget(widget)
         controls.addStretch()
-        controls.addWidget(export)
-        controls.addWidget(copy)
         layout.addLayout(controls)
+        more = QHBoxLayout()  # two rows: one row of nine widgets was wider than the window (SPEC D137)
+        for widget in (self._hide, self._wrong, self._clear, self._sync):
+            more.addWidget(widget)
+        more.addStretch()
+        more.addWidget(export)
+        more.addWidget(copy)
+        layout.addLayout(more)
 
         summary, summary_layout = card()
         self._summary = QLabel()
@@ -178,6 +186,8 @@ class SkillsPage(Page):
         self._table.verticalHeader().setDefaultSectionSize(40)
         self._table.verticalHeader().hide()
         self._table.horizontalHeader().setStretchLastSection(True)
+        self._table.setTextElideMode(Qt.TextElideMode.ElideRight)
+        self._table.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)  # the width is the window's
         self._table.itemSelectionChanged.connect(self._selected)
         layout.addWidget(self._table, 3)
 
