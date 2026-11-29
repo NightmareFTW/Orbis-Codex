@@ -322,3 +322,27 @@ def test_the_top_bar_names_the_hero_when_the_popup_covers_the_big_name() -> None
     assert found.code == "c1170" and found.how == "screen name"
     assert decide("Karin", heroes, header="Tamarinne").code == "c1011"  # a whole name on the popup comes first
     assert decide(None, heroes, header="Journal").code is None  # not a hero: nothing is guessed
+
+
+def test_a_skill_held_again_finds_its_hero_among_the_skills_already_read(tmp_path: Any) -> None:
+    """The popup shows no usable hero name (the user, Requiem Prayer, 2026-11-29): the hero that already has a skill of
+    that name stored is the one, when there is exactly one (SPEC D138)."""
+    from e7ac.cli.skills import store_popup
+    from tests.test_skills import popup
+
+    store = SkillStore(tmp_path / "skills")
+    heroes = cast(dict[str, ResolvedEntity], {"c2102": SimpleNamespace(name="Requiem Roana"), **HEROES})
+    first = popup("Requiem Prayer", 5, "Attacks the enemy.")
+    store.save("c2102", first)
+    nameless = popup("Requiem Prayer", 5, "Attacks the enemy.")
+    nameless = nameless.__class__(**{**nameless.__dict__, "hero": None}) if hasattr(nameless, "__dict__") else nameless
+    event = store_popup(store, heroes, _without_hero(nameless))
+    assert event.hero_code == "c2102" and not event.problem
+    store.save("c1018", first)  # two heroes with that skill name: not guessed
+    assert store_popup(store, heroes, _without_hero(first)).problem
+
+
+def _without_hero(p: Any) -> Any:
+    from dataclasses import replace
+
+    return replace(p, hero=None, header=None)

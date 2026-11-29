@@ -21,6 +21,7 @@ from typing import Annotated, Any, Final
 import typer
 
 from e7ac.arena.met import met_heroes
+from e7ac.catalog.names import normalise_name
 from e7ac.catalog.resolve import ResolvedEntity
 from e7ac.cli import catalog as catalog_cli
 from e7ac.cli import roster as roster_cli
@@ -123,6 +124,14 @@ def make_kit_of(paths: AppPaths, offline: bool = False) -> KitOf:
     return kit_of
 
 
+def _owner_of(store: SkillStore, heroes: dict[str, ResolvedEntity], skill_name: str) -> str | None:
+    """The one hero that already has a skill of this name stored (a skill held again, its hero's name not on the
+    screen): None when no hero or several have it."""
+    key = normalise_name(skill_name)
+    owners = [c for c in store.heroes() if c in heroes and any(s.key == key for s in store.load(c))]
+    return owners[0] if len(owners) == 1 else None
+
+
 def store_popup(
     store: SkillStore,
     heroes: dict[str, ResolvedEntity],
@@ -134,6 +143,8 @@ def store_popup(
     decision = decide(popup.hero, heroes, override, remembered, popup.header)
     code = decision.code
     shown = popup.hero or override or "?"
+    if code is None and not override and not popup.hero:
+        code = _owner_of(store, heroes, popup.name)  # a skill read before names its hero (SPEC D138)
     if code is None:
         return ReadEvent(None, shown, popup.name, popup.level, False, False, (), decision.problem)
     kit = kit_of(heroes[code].name or "") if kit_of is not None and heroes[code].name else {}
@@ -449,6 +460,7 @@ def run_skill_watch(options: SkillWatchOptions, badge: WatchSignal, stop: thread
             if options.on_read is not None:
                 options.on_read(event)
             if event.problem:
+                _keep_lines(lines, paths.captures_dir / "skills")  # what the OCR read, to find why no hero was named
                 badge.say("Skills: hero not identified", event.problem[:60], AMBER, hold=HOLD + 2)
                 typer.echo(f"  picture kept: {_keep(image, paths.captures_dir / 'skills')}")
             elif event.cut:
